@@ -7,7 +7,7 @@ import sbt.*
   */
 object Dependencies:
   object Versions:
-    lazy val munit  = "1.3.6"
+    lazy val munit  = "1.3.7"
     lazy val pprint = "0.9.6"
 
   lazy val munit  = "org.scalameta" %% "munit"  % Versions.munit
