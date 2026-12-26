@@ -5,6 +5,7 @@ import cafelox.compiler.phase2_parse.Location
 
 import scala.collection.mutable
 import scala.util.boundary
+import scala.util.control.NonFatal
 
 /** Lox语义分析器
   *
@@ -42,7 +43,93 @@ final class Analyzer(val program: Node.Program):
     currentFunction = FunctionType.None
     currentClass = ClassType.None
 
-    ???
+    try
+      val seq  = program.statements.seq.map(resolveStmt)
+      val prog = program.copy(
+        statements = program.statements.copy(seq = seq),
+        symbolTable = Some(symbolTable)
+      )
+
+      // 失败路径：错误列表不为空
+      val errs = errors.result()
+      if errs.nonEmpty then return Left(errs)
+
+      Right(prog)
+    catch
+      case NonFatal(e) =>
+        val loc = e match
+          case AnalyzerError(_, loc, _) => loc
+          case _                        => program.loc
+        errors += AnalyzerError("An error occurred during analysis.", loc, e)
+        Left(errors.result())
+
+  // ==============================
+  //           遍历语句
+  // ==============================
+
+  private def resolveStmt(stmt: Node.Stmt): Node.Stmt =
+    stmt match
+      case blockStmt: Node.Stmt.Block           => resolveBlockStmt(blockStmt)
+      case classStmt: Node.Stmt.Class           => resolveClassStmt(classStmt)
+      case expressionStmt: Node.Stmt.Expression => resolveExpressionStmt(expressionStmt)
+      case functionStmt: Node.Stmt.Function     => resolveFunctionStmt(functionStmt)
+      case ifStmt: Node.Stmt.If                 => resolveIfStmt(ifStmt)
+      case printStmt: Node.Stmt.Print           => resolvePrintStmt(printStmt)
+      case putsStmt: Node.Stmt.Puts             => resolvePutsStmt(putsStmt)
+      case returnStmt: Node.Stmt.Return         => resolveReturnStmt(returnStmt)
+      case varStmt: Node.Stmt.Variable          => resolveVarStmt(varStmt)
+      case whileStmt: Node.Stmt.While           => resolveWhileStmt(whileStmt)
+
+  private def resolveBlockStmt(blockStmt: Node.Stmt.Block): Node.Stmt.Block                     = ???
+  private def resolveClassStmt(classStmt: Node.Stmt.Class): Node.Stmt.Class                     = ???
+  private def resolveExpressionStmt(expressionStmt: Node.Stmt.Expression): Node.Stmt.Expression = ???
+  private def resolveFunctionStmt(functionStmt: Node.Stmt.Function): Node.Stmt.Function         = ???
+  private def resolveIfStmt(ifStmt: Node.Stmt.If): Node.Stmt.If                                 = ???
+  private def resolvePrintStmt(printStmt: Node.Stmt.Print): Node.Stmt.Print                     = ???
+  private def resolvePutsStmt(putsStmt: Node.Stmt.Puts): Node.Stmt.Puts                         = ???
+  private def resolveReturnStmt(returnStmt: Node.Stmt.Return): Node.Stmt.Return                 = ???
+  private def resolveVarStmt(varStmt: Node.Stmt.Variable): Node.Stmt.Variable                   = ???
+  private def resolveWhileStmt(whileStmt: Node.Stmt.While): Node.Stmt.While                     = ???
+
+  // ==============================
+  //           遍历表达式
+  // ==============================
+
+  private def resolveExpr(expr: Node.Expr): Node.Expr =
+    expr match
+      case assignExpr: Node.Expr.Assign               => resolveAssignExpr(assignExpr)
+      case binaryExpr: Node.Expr.Binary               => resolveBinaryExpr(binaryExpr)
+      case callExpr: Node.Expr.Call                   => resolveCallExpr(callExpr)
+      case getExpr: Node.Expr.Get                     => resolveGetExpr(getExpr)
+      case groupingExpr: Node.Expr.Grouping           => resolveGroupingExpr(groupingExpr)
+      case trueLiteralExpr: Node.Expr.TrueLiteral     => resolveTrueLiteralExpr(trueLiteralExpr)
+      case falseLiteralExpr: Node.Expr.FalseLiteral   => resolveFalseLiteralExpr(falseLiteralExpr)
+      case nilLiteralExpr: Node.Expr.NilLiteral       => resolveNilLiteralExpr(nilLiteralExpr)
+      case numberLiteralExpr: Node.Expr.NumberLiteral => resolveNumberLiteralExpr(numberLiteralExpr)
+      case stringLiteralExpr: Node.Expr.StringLiteral => resolveStringLiteralExpr(stringLiteralExpr)
+      case logicalExpr: Node.Expr.Logical             => resolveLogicalExpr(logicalExpr)
+      case setExpr: Node.Expr.Set                     => resolveSetExpr(setExpr)
+      case superExpr: Node.Expr.Super                 => resolveSuperExpr(superExpr)
+      case thisExpr: Node.Expr.This                   => resolveThisExpr(thisExpr)
+      case unaryExpr: Node.Expr.Unary                 => resolveUnaryExpr(unaryExpr)
+      case variableExpr: Node.Expr.Variable           => resolveVariableExpr(variableExpr)
+
+  private def resolveAssignExpr(assignExpr: Node.Expr.Assign): Node.Expr.Assign                             = ???
+  private def resolveBinaryExpr(binaryExpr: Node.Expr.Binary): Node.Expr.Binary                             = ???
+  private def resolveCallExpr(callExpr: Node.Expr.Call): Node.Expr.Call                                     = ???
+  private def resolveGetExpr(getExpr: Node.Expr.Get): Node.Expr.Get                                         = ???
+  private def resolveGroupingExpr(groupingExpr: Node.Expr.Grouping): Node.Expr.Grouping                     = ???
+  private def resolveTrueLiteralExpr(trueLiteralExpr: Node.Expr.TrueLiteral): Node.Expr.TrueLiteral         = ???
+  private def resolveFalseLiteralExpr(falseLiteralExpr: Node.Expr.FalseLiteral): Node.Expr.FalseLiteral     = ???
+  private def resolveNilLiteralExpr(nilLiteralExpr: Node.Expr.NilLiteral): Node.Expr.NilLiteral             = ???
+  private def resolveNumberLiteralExpr(numberLiteralExpr: Node.Expr.NumberLiteral): Node.Expr.NumberLiteral = ???
+  private def resolveStringLiteralExpr(stringLiteralExpr: Node.Expr.StringLiteral): Node.Expr.StringLiteral = ???
+  private def resolveLogicalExpr(logicalExpr: Node.Expr.Logical): Node.Expr.Logical                         = ???
+  private def resolveSetExpr(setExpr: Node.Expr.Set): Node.Expr.Set                                         = ???
+  private def resolveSuperExpr(superExpr: Node.Expr.Super): Node.Expr.Super                                 = ???
+  private def resolveThisExpr(thisExpr: Node.Expr.This): Node.Expr.This                                     = ???
+  private def resolveUnaryExpr(unaryExpr: Node.Expr.Unary): Node.Expr.Unary                                 = ???
+  private def resolveVariableExpr(variableExpr: Node.Expr.Variable): Node.Expr.Variable                     = ???
 
   // ==============================
   //           作用域
@@ -103,6 +190,14 @@ final class Analyzer(val program: Node.Program):
     var resolved = lookupLocal(name)
     if resolved == Resolved.None then resolved = lookupGlobal(name)
     resolved
+
+  // ==============================
+  //           工具
+  // ==============================
+
+  /** 添加一个分析器错误，分析过程不会停止 */
+  private def error(msg: String, loc: Location): Unit =
+    errors += AnalyzerError(msg, loc)
 
 object Analyzer:
   /** 符号解析结果 */
